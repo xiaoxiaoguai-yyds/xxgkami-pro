@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import HomePage from './components/HomePage.vue'
+import VerifyPage from './components/VerifyPage.vue'
 import OnlineUnbindPage from './components/OnlineUnbindPage.vue'
 import LoginForm from './components/loginform.vue'
 import Dashboard from './components/Dashboard.vue'
@@ -285,6 +286,12 @@ onMounted(async () => {
       v-else-if="currentPage === 'home'" 
       @show-login="showLogin"
       @go-online-unbind="currentPage = 'online-unbind'"
+      @go-verify="currentPage = 'verify'"
+    />
+
+    <VerifyPage
+      v-else-if="currentPage === 'verify'"
+      @back-home="currentPage = 'home'"
     />
 
     <OnlineUnbindPage

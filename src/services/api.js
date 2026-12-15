@@ -507,13 +507,14 @@ export const cardApi = {
   /**
    * 使用卡密
    */
-  async useCard(cardKey, deviceId = 'Unknown', ipAddress = '') {
+  async useCard(cardKey, deviceId = 'Unknown', ipAddress = '', machineCode = '') {
     return await apiRequest('/cards/use', {
       method: 'POST',
       body: JSON.stringify({ 
         card_key: cardKey,
         device_id: deviceId,
-        ip_address: ipAddress
+        ip_address: ipAddress,
+        machine_code: machineCode
       })
     });
   },
@@ -562,6 +563,13 @@ export const cardApi = {
       method: 'POST',
       body: JSON.stringify({ card_key: cardKey })
     });
+  },
+
+  /**
+   * 公开页：查询卡密状态与详细信息（只读，不核销）
+   */
+  async queryCard(cardKey) {
+    return await apiRequest(`/public/cards/query?card_key=${encodeURIComponent(cardKey)}`);
   },
 
   /**
@@ -897,8 +905,31 @@ export const paymentApi = {
   }
 };
 
+/**
+ * 公开内容API（官网首页，无需登录）
+ */
+export const publicApi = {
+  settings() { return apiRequest('/settings/all') },
+  slides() { return apiRequest('/public/slides') },
+  features() { return apiRequest('/public/features') },
+  stats() { return apiRequest('/public/stats') }
+};
+
+export const contentApi = {
+  adminSlides() { return apiRequest('/admin/slides') },
+  adminFeatures() { return apiRequest('/admin/features') },
+  createSlide(data) { return apiRequest('/admin/slides', { method: 'POST', body: JSON.stringify(data) }) },
+  updateSlide(id, data) { return apiRequest(`/admin/slides/${id}`, { method: 'PUT', body: JSON.stringify(data) }) },
+  deleteSlide(id) { return apiRequest(`/admin/slides/${id}`, { method: 'DELETE' }) },
+  createFeature(data) { return apiRequest('/admin/features', { method: 'POST', body: JSON.stringify(data) }) },
+  updateFeature(id, data) { return apiRequest(`/admin/features/${id}`, { method: 'PUT', body: JSON.stringify(data) }) },
+  deleteFeature(id) { return apiRequest(`/admin/features/${id}`, { method: 'DELETE' }) },
+  uploadImage(formData) { return apiRequest('/admin/upload', { method: 'POST', body: formData }) }
+};
+
 export default {
   authApi,
+  publicApi,
   monitorApi,
   onlineUserApi,
   cardApi,
@@ -910,5 +941,33 @@ export default {
   userProfileApi,
   maintenanceApi,
   pricingApi,
-  paymentApi
+  paymentApi,
+  contentApi
 };
+/**
+ * 高级功能API（数据分析 / AI / 插件 / 区块链 / 多租户开放平台）
+ */
+export const advancedApi = {
+  analyticsOverview(days = 30) { return apiRequest(`/analytics/overview?days=${days}`) },
+  analyticsTrend(days = 30) { return apiRequest(`/analytics/trend?days=${days}`) },
+  analyticsRetention() { return apiRequest('/analytics/retention') },
+  aiChat(message) { return apiRequest('/ai/chat', { method: 'POST', body: JSON.stringify({ message }) }) },
+  aiRecommend() { return apiRequest('/ai/recommend') },
+  aiAnalyze() { return apiRequest('/ai/analyze') },
+  pluginList() { return apiRequest('/plugins') },
+  pluginCreate(data) { return apiRequest('/plugins', { method: 'POST', body: JSON.stringify(data) }) },
+  pluginUpdate(id, data) { return apiRequest(`/plugins/${id}`, { method: 'PUT', body: JSON.stringify(data) }) },
+  pluginDelete(id) { return apiRequest(`/plugins/${id}`, { method: 'DELETE' }) },
+  pluginToggle(id, enabled) { return apiRequest(`/plugins/${id}/toggle`, { method: 'POST', body: JSON.stringify({ enabled }) }) },
+  blockchainBlocks(limit = 100) { return apiRequest(`/blockchain/blocks?limit=${limit}`) },
+  blockchainVerify() { return apiRequest('/blockchain/verify') },
+  blockchainAnchor() { return apiRequest('/blockchain/anchor', { method: 'POST' }) },
+  tenantList() { return apiRequest('/tenants') },
+  tenantCreate(data) { return apiRequest('/tenants', { method: 'POST', body: JSON.stringify(data) }) },
+  oauthClientList() { return apiRequest('/oauth-clients') },
+  oauthClientCreate(data) { return apiRequest('/oauth-clients', { method: 'POST', body: JSON.stringify(data) }) },
+  i18nLanguages() { return apiRequest('/i18n/languages') },
+  i18nMessages(lang) { return apiRequest(`/i18n/messages?lang=${lang}`) }
+}
+
+export { advancedApi as advanced }

@@ -3,7 +3,7 @@
     <div class="sidebar-header">
       <div class="logo">
         <img src="../assets/icon.png" alt="XXG-KAMI-PRO" class="logo-img">
-        <span v-if="!isCollapsed" class="logo-text">XXG-KAMI-PRO</span>
+        <span v-if="!isCollapsed" class="logo-text">{{ brandName }}</span>
       </div>
       <button class="collapse-btn" @click="toggleCollapse">
         <svg v-if="!isCollapsed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
@@ -76,11 +76,17 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
         <span v-if="!isCollapsed">系统维护</span>
       </a>
-      <a href="javascript:void(0)" 
-         :class="{ active: activeTab === 'system_info' }" 
+      <a href="javascript:void(0)"
+         :class="{ active: activeTab === 'system_info' }"
          @click="handleTabClick('system_info')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
         <span v-if="!isCollapsed">系统信息</span>
+      </a>
+      <a href="javascript:void(0)"
+         :class="{ active: activeTab === 'advanced' }"
+         @click="handleTabClick('advanced')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+        <span v-if="!isCollapsed">高级功能</span>
       </a>
     </nav>
 
@@ -139,9 +145,19 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
-import { authApi } from '../services/api.js'
+import { ref, reactive, onMounted } from 'vue'
+import { authApi, settingsApi } from '../services/api.js'
 import { ElMessage } from 'element-plus'
+
+const brandName = ref('XXG-KAMI-PRO')
+
+onMounted(async () => {
+  try {
+    const res = await settingsApi.getAllSettings()
+    const data = res?.data || res || {}
+    if (data.site_title) { brandName.value = data.site_title; document.title = data.site_title + ' 管理后台' }
+  } catch (e) { /* keep default brand */ }
+})
 
 const props = defineProps({
   userInfo: Object,

@@ -136,6 +136,12 @@
             立即注册
           </button>
         </div>
+
+        <div v-if="userType === 'user'" class="register-link">
+          <button type="button" @click="switchToAdmin" class="link-button admin-entry-link">
+            管理员登录
+          </button>
+        </div>
       </form>
 
       <div v-if="errorMessage" class="message error-message">
@@ -373,6 +379,15 @@ const switchToUser = () => {
   emit('switch-to-user')
 }
 
+const switchToAdmin = () => {
+  userType.value = 'admin'
+  errorMessage.value = ''
+  successMessage.value = ''
+  loginForm.username = ''
+  loginForm.password = ''
+  loginForm.totpCode = ''
+}
+
 const showPassword = ref(false)
 const loading = ref(false)
 const errorMessage = ref('')
@@ -549,7 +564,8 @@ const sendCode = async () => {
   try {
     const response = await authApi.sendEmailCode(registerForm.email, 'register')
     if (response.success) {
-      registerSuccess.value = '验证码已发送，请查收邮件'
+      const devCode = response.data?.devCode
+      registerSuccess.value = devCode ? `验证码已生成（开发模式：${devCode}）` : '验证码已发送，请查收邮件'
       registerError.value = ''
       localStorage.setItem('lastRegisterSendTime_' + registerForm.email, Date.now())
       startTimer()
@@ -663,7 +679,8 @@ const sendForgotCode = async () => {
   try {
     const response = await authApi.sendResetCode(forgotPasswordForm.username, forgotPasswordForm.email)
     if (response.success) {
-      forgotPasswordSuccess.value = '验证码已发送，请查收邮件'
+      const devCode = response.data?.devCode
+      forgotPasswordSuccess.value = devCode ? `验证码已生成（开发模式：${devCode}）` : '验证码已发送，请查收邮件'
       forgotPasswordError.value = ''
       localStorage.setItem('lastResetSendTime_' + forgotPasswordForm.email, Date.now())
       startForgotTimer()
@@ -715,6 +732,7 @@ const handleResetPassword = async () => {
   try {
     const response = await authApi.resetPassword({
       username: forgotPasswordForm.username,
+      email: forgotPasswordForm.email,
       code: forgotPasswordForm.code,
       password: forgotPasswordForm.password
     })

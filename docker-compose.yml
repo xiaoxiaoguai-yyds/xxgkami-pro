@@ -1,0 +1,45 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-xxgkami_change_me}
+      MYSQL_DATABASE: kami
+      TZ: Asia/Shanghai
+    command: ["--character-set-server=utf8mb4"]
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-xxgkami_change_me}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  xxgkami:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      PORT: "8080"
+      CONTEXT_PATH: /api
+      DB_DRIVER: mysql
+      DB_DSN: root:${MYSQL_ROOT_PASSWORD:-xxgkami_change_me}@tcp(mysql:3306)/kami?charset=utf8mb4&parseTime=True&loc=Local
+      JWT_SECRET: ${JWT_SECRET:-change_me_to_a_long_random_secret}
+      SITE_URL: ${SITE_URL:-http://localhost:8080}
+      GIN_MODE: release
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      - xxg_data:/app/data
+      - xxg_uploads:/app/uploads
+      - xxg_backups:/app/backups
+      - xxg_keys:/app/keys
+
+volumes:
+  mysql_data:
+  xxg_data:
+  xxg_uploads:
+  xxg_backups:
+  xxg_keys:

@@ -1,0 +1,160 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: xxgkami
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: xxgkami-secrets
+  namespace: xxgkami
+type: Opaque
+stringData:
+  DB_DSN: "root:REPLACE_ME@tcp(mysql.database.svc.cluster.local:3306)/kami?charset=utf8mb4&parseTime=True&loc=Local"
+  JWT_SECRET: "REPLACE_WITH_A_LONG_RANDOM_SECRET_AT_LEAST_32_CHARS"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: xxgkami-config
+  namespace: xxgkami
+data:
+  PORT: "8080"
+  CONTEXT_PATH: "/api"
+  DB_DRIVER: "mysql"
+  GIN_MODE: "release"
+  SITE_URL: "https://kami.example.com"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: xxgkami
+  namespace: xxgkami
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: xxgkami
+  template:
+    metadata:
+      labels:
+        app: xxgkami
+    spec:
+      containers:
+        - name: xxgkami
+          image: ghcr.io/xiaoxiaoguai-yyds/xxgkami-go:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: xxgkami-config
+            - secretRef:
+                name: xxgkami-secrets
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/uploads
+            - name: keys
+              mountPath: /app/keys
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: xxgkami-uploads
+        - name: keys
+          persistentVolumeClaim:
+            claimName: xxgkami-keys
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: xxgkami-uploads
+  namespace: xxgkami
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: xxgkami-keys
+  namespace: xxgkami
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: xxgkami
+  namespace: xxgkami
+spec:
+  selector:
+    app: xxgkami
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: xxgkami
+  namespace: xxgkami
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: xxgkami
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: xxgkami
+  namespace: xxgkami
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "20m"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: kami.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: xxgkami
+                port:
+                  number: 80

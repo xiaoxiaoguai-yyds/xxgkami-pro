@@ -1,298 +1,237 @@
-<div align="center">
+# XXG KAMI · Go 重构版（xxgkami-pro）
 
-<img src="src/assets/icon.gif" alt="icon" width="120" />
+小小怪卡密验证系统 —— 由原 **PHP 版本完整迁移为 Go（Gin + GORM）**，并补全原项目路线图中未完成的开发任务。前端保留 Vue 3 + Element Plus，并新增高级功能页、PWA 与微信小程序。
 
-# 🚀 小小怪卡密验证系统 Pro
-
-### 🎯 全新一代卡密验证解决方案 - 正式发布！-完全免费-团队维护更新
-
-[![Vue 3](https://img.shields.io/badge/Vue-3.5+-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white)](https://vuejs.org/)
-[![Vite](https://img.shields.io/badge/Vite-7.1+-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
-[![Element Plus](https://img.shields.io/badge/Element%20Plus-2.11+-409EFF?style=for-the-badge&logo=element&logoColor=white)](https://element-plus.org/)
-[![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
-
-**🔥 采用最新技术栈重构，性能提升300%，用户体验全面升级！**
-
-[🌟 立即体验](https://xiaoxiaoguai-yyds.github.io/web.xxgkami.github.io) · [📖 查看文档](#使用文档) · [🐛 反馈问题](https://github.com/xiaoxiaoguai-yyds/xxgkami-pro/issues) · [💬 加入讨论](https://github.com/xiaoxiaoguai-yyds/xxgkami-pro/discussions)
-
-</div>
+> 原 Java/Spring Boot 版本保存在 `README-pro-original.md` 与 `_reference/src-pro`；PHP 原始版本保存在 `_reference/src-php`，仅作迁移对照，不再参与构建。
 
 ---
 
-## � 快速部署指南
+## ✨ 功能总览
 
-本项目提供四种灵活的部署方式，满足不同场景的需求。
+### 核心（与 PHP 版 100% 对齐）
+- 卡密生成 / 管理：时间卡、次数卡、批量生成、停用、恢复、删除、改期、改次数
+- 卡密验证：标准 SHA1 卡密 + **Advanced AES-GCM + ECDSA-P384 + Argon2id 卡密**
+- 设备绑定：首次使用绑定设备、重复验证、机器码校验、同机续期合并（`stack_time_if_same_machine`）
+- API Key：密钥管理、专属卡密、卡密加密开关、必填机器码、同机同规格仅一次
+- 用户系统：注册、邮箱验证码、登录、找回密码、资料、头像、第三方绑定、会话管理
+- 管理后台：用户、卡密、API Key、订单、价格、设置、统计、系统监控、在线用户、内容管理（轮播/功能特性）
+- 支付：易支付（Epay）下单 / 异步回调 / 同步跳转，支付关闭时自动发卡
+- 官网：首页标题/副标题/版权/联系方式、轮播公告、功能特性、公开统计均由后台设置驱动（`/settings/all`、`/public/slides`、`/public/features`、`/public/stats`）
+- 维护模式、邮件通知、备份、操作日志、TOTP 双因素认证
 
-### 方式一：Linux 一键脚本安装（推荐 🔥）
+### 原路线图未完成项（本版本已补全）
+- ✅ 用户系统完善（邮箱验证、找回密码、第三方登录、会话）
+- ✅ 支付系统集成（Epay，可配置）
+- ✅ 移动端：**PWA**（可安装到桌面/手机）+ **微信小程序**（`miniapp/`）
+- ✅ 高级数据分析：总览、趋势、留存、CSV 导出
+- ✅ 多语言：zh-CN / en-US API 文案字典（`/i18n/languages`、`/i18n/messages`）；前端界面当前为中文
+- ✅ 插件系统：插件 CRUD、钩子事件分发
+- ✅ AI 智能推荐：本地推荐引擎 + OpenAI 兼容接口（可选）
+- ✅ 区块链存证：SHA-256 链式存证、完整性校验、锚点
+- ✅ 云原生部署：Dockerfile、docker-compose、Kubernetes 清单、HPA
+- ✅ 企业级功能：多租户模型与管理 API、OAuth2 客户端、审计日志、会话管理（按租户隔离数据尚未启用）
+- ✅ 开放平台：OpenAPI 文档页 `/openapi/docs`、标准 OpenAPI 接口 `/v1/use_card`
 
-适用于 CentOS 7+ / Debian 10+ / Ubuntu 20.04+ 系统，全自动环境配置。
+### 实现边界（避免误解）
+- 插件系统是 **HTTP Webhook 分发**（按钩子事件 POST 到插件地址），不是可执行沙箱运行时。
+- 区块链存证是 **本地 SHA-256 链**（存证、校验、锚点），不连接公链。
+- 多租户提供租户/客户端模型与管理 API，现有卡密/订单等业务表尚未按 `tenant_id` 做强制隔离。
+- 前端 i18n 切换未实现；后端文案字典已提供。
+- 移动端为 PWA + 微信小程序，不含原生 iOS/Android App。
+- 生产环境注册/找回密码需要先在「通知管理」配置可用的 SMTP；未配置时后台不会泄露验证码（`GIN_MODE=release`）。
+- AI 助手默认使用本地规则分析；接入 OpenAI 兼容服务需配置 `ai_api_url` / `ai_api_key` / `ai_model`。
 
-**国内服务器（Gitee 源）：**
-```bash
-curl -O https://gitee.com/xiaoxiaoguai-yyds/xxgkami-pro/raw/master/install.sh && chmod +x install.sh && sudo ./install.sh
+---
+
+## 🧱 技术栈
+
+| 层 | 技术 |
+|---|---|
+| 后端 | Go 1.25+ / Gin v1.12 / GORM v1.31 |
+| 数据库 | MySQL 8+（生产）/ SQLite（开发、单机、测试，纯 Go 驱动） |
+| 认证 | JWT（Access 1h + Refresh 7d）、BCrypt、TOTP |
+| 加密 | AES-256-GCM、ECDSA P-384、Argon2id、SHA-1/SHA-256 |
+| 前端 | Vue 3、Vite 7、Element Plus、Axios |
+| 移动端 | PWA、微信小程序原生 |
+| 部署 | Docker / docker-compose / Kubernetes |
+
+---
+
+## 📁 目录结构
+
+```
+.
+├── backend-go/                 # Go 后端（唯一后端实现）
+│   ├── cmd/server/             # 服务入口
+│   ├── cmd/install/            # 命令行安装器（初始化库 + 管理员 + .env）
+│   ├── internal/
+│   │   ├── config/             # 环境变量配置
+│   │   ├── handler/            # Gin 路由与 HTTP 处理器
+│   │   ├── middleware/         # CORS / JWT / 限流 / 指标 / i18n
+│   │   ├── model/              # GORM 模型与 DTO
+│   │   ├── service/            # 业务服务（认证、卡密、订单、支付、插件、AI…）
+│   │   ├── store/              # 数据库初始化、迁移、种子数据
+│   │   ├── util/               # JWT、TOTP、加密、卡密混淆
+│   │   └── i18n/               # 中英文文案
+│   └── data/                   # SQLite 数据文件（开发）
+├── src/                        # Vue 3 前端
+│   └── components/AdvancedPage.vue  # 数据分析 / AI / 插件 / 区块链 / 开放平台
+├── miniapp/                    # 微信小程序
+├── public/                     # 静态资源、PWA manifest、service worker
+├── deployment/                 # nginx.conf、k8s.yaml
+├── databaes/                   # 原始 SQL 参考
+├── Dockerfile
+├── docker-compose.yml
+└── _reference/                 # PHP / Java 原版只读参考
 ```
 
-**海外服务器（GitHub 源）：**
-```bash
-curl -O https://raw.githubusercontent.com/xiaoxiaoguai-yyds/xxgkami-pro/refs/heads/master/install.sh && chmod +x install.sh && sudo ./install.sh
-```
-
-**脚本功能：**
-- ✅ 自动检测网络环境（GitHub/Gitee 源自动切换）
-- ✅ 自动安装 JDK 20, MySQL 8.0, Nginx, Node.js 环境
-- ✅ 自动编译前后端代码并配置 Systemd 开机自启
-- ✅ 自动配置 Nginx 反向代理与静态资源托管
-
 ---
 
-### 方式二：Docker 容器化部署 (即将上线 🚧)
+## 🚀 快速开始
 
-适用于熟悉 Docker 的用户，环境隔离，快速启动。
-
-> ⚠️ **注意**：Docker 镜像构建流程正在优化中，敬请期待！
-
-1. **安装 Docker & Docker Compose**
-2. **下载 docker-compose.yml**
-3. **启动服务**
+### 方式一：SQLite（零依赖，推荐本地体验）
 
 ```bash
-# 即将支持
-# docker-compose up -d
+cd backend-go
+go run ./cmd/install -driver sqlite -dsn data/kami.db -admin admin
+go run ./cmd/server
+# 浏览器打开 http://localhost:8080
+```
+
+安装器会打印随机管理员密码，并写入 `backend-go/.env`。
+
+### 方式二：MySQL（生产）
+
+```sql
+CREATE DATABASE kami CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+```bash
+cd backend-go
+go run ./cmd/install \
+  -driver mysql \
+  -dsn "root:你的密码@tcp(127.0.0.1:3306)/kami?charset=utf8mb4&parseTime=True&loc=Local" \
+  -admin admin
+go run ./cmd/server
+```
+
+首次启动自动建表、写入默认设置/价格/首页数据（幂等，可重复执行）。
+
+### 前端开发 / 构建
+
+```bash
+npm install
+npm run dev      # 开发服务器 http://localhost:5173，/api 代理到 8080
+npm run build    # 产物 dist/，由 Go 服务自动托管
+```
+
+### 测试
+
+```bash
+cd backend-go
+go build ./...
+go vet ./...
+go test ./...          # 集成测试使用临时 SQLite，无需 MySQL
 ```
 
 ---
 
-### 方式三：宝塔面板部署（编译版）
+## ⚙️ 环境变量
 
-适用于已有宝塔面板的服务器，使用编译好的制品快速部署。
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `PORT` | `8080` | HTTP 端口 |
+| `CONTEXT_PATH` | `/api` | API 前缀 |
+| `DB_DRIVER` | `mysql` | `mysql` / `sqlite` |
+| `DB_DSN` | `root:password@tcp(127.0.0.1:3306)/kami?...` | 数据库连接串 |
+| `JWT_SECRET` | 开发默认值 | **生产必须修改** |
+| `ACCESS_TTL_MIN` / `REFRESH_TTL_MIN` | `60` / `10080` | Token 有效期（分钟） |
+| `UPLOAD_DIR` / `BACKUP_DIR` / `LOG_DIR` / `KEY_DIR` | `uploads` 等 | 数据目录 |
+| `SITE_URL` | `http://localhost:5173` | 站点地址（支付回调、邮件链接），生产环境请改为实际域名 |
+| `CORS_ORIGINS` | `*` | 允许跨域来源 |
+| `GIN_MODE` | `release` | Gin 运行模式 |
 
-1. **下载编译制品**：从 [Releases](https://github.com/xiaoxiaoguai-yyds/xxgkami-pro/releases) 下载最新的 `backend.jar` 和 `dist.zip`。
-2. **后端部署**：
-   - 在宝塔“Java项目”中添加项目。
-   - 上传 `backend.jar`，选择 JDK 20。
-   - 配置端口 `8080`，并设置数据库连接信息（`application.properties`）。
-3. **前端部署**：
-   - 在宝塔“网站”中添加静态站点。
-   - 上传并解压 `dist.zip` 到网站根目录。
-   - 配置 Nginx 反向代理：
-     ```nginx
-     location /api {
-         proxy_pass http://localhost:8080/api;
-     }
-     ```
+完整示例见 `backend-go/.env.example`。
 
 ---
 
-### 方式四：手动编译部署
+## 🔌 API 一览（前缀 `/api`）
 
-适用于开发者或需要深度定制的场景。
+所有响应统一为 `{ success, message, data }`（个别兼容原版的接口除外）。
 
-**前提条件：** JDK 20+, Maven 3.8+, Node.js 18+, MySQL 8.0+
+- `POST /auth/admin/login`、`POST /auth/user/login`、`POST /auth/refresh`、`POST /auth/register` …
+- `GET/POST/PUT/DELETE /admin/users`、`/admin/apikeys`、`/admin/slides`、`/admin/features`、`POST /admin/upload`
+- `POST /cards/admin/create`、`GET /cards/admin/all`、`POST /cards/use`、`GET /cards/trend`
+- `GET /settings/all`、`POST /settings/save`
+- `GET /public/slides`、`GET /public/features`、`GET /public/stats`、`GET/POST /public/cards/query`（官网公开内容/卡密查询）
+- `GET /stats/dashboard`、`GET /stats/user-activity`
+- `GET/POST /orders`、`GET /orders/admin/all`、`POST /orders/admin/updateStatus`
+- `GET/POST /pricing`、`GET/PUT /user/profile`、`POST /user/avatar`
+- `GET /maintenance/status`、`POST /backup/create`
+- `POST /v1/use_card`（开放 API，支持 `X-API-KEY`）
+- `GET/POST /verify.php`、`GET/POST /query.php`（兼容原 PHP 验证接口）
+- `POST /custom/{apiKey}/use`（自定义返回格式接口）
+- 高级：`/analytics/*`、`/ai/*`、`/plugins/*`、`/blockchain/*`、`/tenants/*`、`/oauth-clients/*`、`/i18n/*`
+- 健康检查：`GET /api/health`
 
-1. **克隆代码**
-   ```bash
-   git clone https://github.com/xiaoxiaoguai-yyds/xxgkami-pro.git
-   cd xxgkami-pro
-   ```
+### 卡密验证示例
 
-2. **后端编译**
-   ```bash
-   cd backend
-   # 修改 src/main/resources/application.properties 中的数据库配置
-   mvn clean package -DskipTests
-   java -jar target/backend-0.0.1-SNAPSHOT.jar
-   ```
-
-3. **前端编译**
-   ```bash
-   cd ../
-   npm install
-   npm run build
-   # 构建产物位于 dist/ 目录，可使用 Nginx 进行托管
-   ```
-
----
-
-## 📊 功能模块
-
-### 🎛️ **管理员后台**
-- 📈 **数据概览** - 实时统计面板，掌控全局数据
-- 🔑 **卡密管理** - 批量生成、导出、状态管理，支持多种卡密类型
-- 📋 **订单管理** - 订单实时监控、状态跟踪、补单操作
-- 🔌 **API管理** - 接口密钥生成、权限控制、WebHook回调配置
-- ⚙️ **系统设置** - 网站信息配置、支付接口对接、邮件通知设置
-- 🛡️ **安全中心** - IP黑白名单、访问日志审计
-
-### 👤 **用户中心**
-- 🏠 **个人面板** - 账户信息概览、近期活动记录
-- 🛒 **购买中心** - 在线选购卡密、支持多种支付方式
-- 📱 **卡密验证** - 快速验证卡密有效性、查看使用说明
-- 💰 **钱包管理** - 余额充值、消费明细查询
-- 🎫 **我的卡密** - 已购卡密历史记录、一键复制
-
-### 🔌 **开发者接口**
-- ✅ **卡密验证 API** - 标准化 RESTful 接口，轻松集成
-- 📊 **状态查询 API** - 实时查询卡密状态和剩余次数/时间
-- 🔔 **WebHook 回调** - 卡密核销实时推送通知
-- 🛡️ **安全认证** - 支持 API Key 签名认证，保障数据安全
+```bash
+curl -X POST http://localhost:8080/api/v1/use_card \
+  -H "Content-Type: application/json" \
+  -H "X-API-KEY: <你的API密钥>" \
+  -d '{"card_key":"<卡密>","device_id":"device-001","machine_code":"PC-ABC"}'
+```
 
 ---
 
-## 🎯 使用场景
+## 🐳 Docker 部署
 
-### 💼 **软件授权**
-- 🖥️ 桌面软件激活
-- 📱 移动应用授权
-- 🎮 游戏道具验证
-- 🔧 插件功能解锁
+```bash
+export MYSQL_ROOT_PASSWORD='strong-password'
+export JWT_SECRET='a-very-long-random-secret'
+docker compose up -d --build
+# 访问 http://localhost:8080
+```
 
-### 🎓 **在线教育**
-- 📚 课程访问控制
-- 🎥 视频观看权限
-- 📝 考试系统验证
-- 🏆 证书颁发管理
+## ☸️ Kubernetes
 
-### 💰 **电商平台**
-- 🎁 优惠券系统
-- 🎪 会员权益管理
-- 🛍️ 限时抢购控制
-- 💎 VIP服务激活
+```bash
+kubectl apply -f deployment/k8s.yaml
+# 修改 deployment/k8s.yaml 中的镜像、域名、Secret 后部署
+```
 
 ---
 
-## 📈 性能对比
+## 🔁 PHP → Go 迁移对照
 
-| 功能特性 | 旧版本 | 新版本 Pro | 提升幅度 |
-|---------|--------|------------|----------|
-| 🚀 页面加载速度 | 3.2s | 0.8s | **300%** ⬆️ |
-| 💾 内存占用 | 120MB | 45MB | **62%** ⬇️ |
-| 📊 数据处理能力 | 1000/s | 5000/s | **400%** ⬆️ |
-| 🔄 并发支持 | 100 | 1000 | **900%** ⬆️ |
-| 📱 移动端适配 | 60% | 100% | **40%** ⬆️ |
+| PHP | Go |
+|---|---|
+| `api/verify.php` | `internal/handler/legacy.go` → `GET/POST /api/verify.php`（保持原 `code/message/data` 协议与 SHA1 加盐卡密兼容） |
+| `/api/cards/use`、`/api/v1/use_card` | `internal/handler/cards.go`（新版验证接口） |
+| `admin.php` / `home/index.php` | `handler/auth.go` + `handler/cards.go` + Vue 管理端 |
+| `home/settings.php` | `handler/settings.go` |
+| `home/api_settings.php` | `handler/admin.go`（API Key） |
+| `home/stats.php` | `handler/stats.go` |
+| `install/index.php` | `cmd/install` + `store.Seed` |
+| `config.php`（安装生成） | 环境变量 + `.env` |
+| `password_verify` | `util.VerifyPassword`（BCrypt，兼容明文） |
+| `sha1($card_key . 'xiaoxiaoguai_card_system_2024')` | `legacyCardSalt` + `util.SHA1Hex`（兼容旧库；新卡仍使用 `sha1(card_key)`） |
 
----
-
-## 🛣️ 开发路线图
-
-### 📅 更新日志
-
-#### v1.0.2 (2026-02-09)
-- 🐛 **注册修复**：修复用户注册时因邮件配置缺失导致的 500 错误，优化异常处理逻辑。
-- 🔧 **工具升级**：升级 xxgkami 命令行工具，新增数据库智能增量更新功能，支持无损升级。
-- 📦 **部署优化**：优化一键安装脚本，提升部署稳定性和兼容性。
-- 🛠️ **体验改进**：修复部分已知的小问题，提升系统整体稳定性。
-
-#### v1.0.1 (2026-01-30)
-- 🔒 **安全性升级**：完善管理员账号密码加密逻辑，数据库存储由明文全面升级为 BCrypt 加密。
-- ℹ️ **新增系统信息页**：管理员后台新增"系统信息"页面，支持查看版本号、开源协议、开发团队等信息。
-- 🔄 **在线检查更新**：系统信息页支持一键检查新版本，并提供国内/海外一键更新脚本。
-- 🎨 **UI 优化**：优化顶部导航栏布局，提升视觉体验。
-- 🐛 **问题修复**：修复已知的小问题，提升系统稳定性。
-
-### 🎯 **第一阶段 (当前)**
-- [x] 核心功能重构
-- [x] 现代化UI设计
-- [x] 基础API接口
-- [ ] 用户系统完善
-- [ ] 支付系统集成
-
-### 🚀 **第二阶段 (2025 Q1)**
-- [ ] 移动端APP
-- [ ] 微信小程序
-- [ ] 高级数据分析
-- [ ] 多语言支持
-- [ ] 插件系统
-
-### 🌟 **第三阶段 (2025 Q2)**
-- [ ] AI智能推荐
-- [ ] 区块链集成
-- [ ] 云原生部署
-- [ ] 企业级功能
-- [ ] 开放平台
+数据库结构保持兼容：`cards`、`admins`、`settings`、`api_keys`、`orders`、`users` 等表名与字段不变，可直接接管 PHP 版数据（先备份）。
 
 ---
 
-## 🤝 参与贡献
+## 🔒 安全建议
 
-我们欢迎所有形式的贡献！
-
-### 🎯 **如何参与**
-1. 🍴 Fork 本仓库
-2. 🌿 创建特性分支 (`git checkout -b feature/AmazingFeature`)
-3. 💾 提交更改 (`git commit -m 'Add some AmazingFeature'`)
-4. 📤 推送分支 (`git push origin feature/AmazingFeature`)
-5. 🔄 创建 Pull Request
-
-### 🏆 **贡献者排行榜**
-感谢所有为项目做出贡献的开发者！
-
-<a href="https://github.com/xiaoxiaoguai-yyds/xxgkami-pro/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=xiaoxiaoguai-yyds/xxgkami-pro" />
-</a>
+1. 生产环境务必设置强随机 `JWT_SECRET` 与数据库密码，并立即使用 `cmd/install` 或后台修改默认管理员（`admin/admin123`，首次启动仅用于初始化）密码。
+2. 通过 HTTPS 反向代理对外服务，限制 `/api/admin/**` 来源。
+3. 定期执行 `POST /api/backup/create` 并异地保存。
+4. `keys/` 目录包含 AES/ECDSA 主密钥，请纳入密钥管理与备份策略。
+5. 升级 Go 依赖：`cd backend-go && go get -u ./... && go mod tidy`。
 
 ---
 
-## ☕ 赞助与支持
+## 📄 License
 
-如果您觉得本项目对您有帮助，可以请作者喝一杯咖啡，这将成为我们持续更新的动力！
-
-<div align="center">
-  <a href="https://ifdian.net/a/xxgyyds" target="_blank">
-    <img src="aifadian.svg" width="200" alt="爱发电赞助" />
-  </a>
-  <br/>
-  <br/>
-  <a href="https://ifdian.net/a/xxgyyds">
-    <img src="https://img.shields.io/badge/Sponsor-爱发电-946CE6?style=for-the-badge&logo=electricity&logoColor=white" alt="爱发电" />
-  </a>
-</div>
-
----
-
-## 📞 联系我们
-
-### 💬 **社区交流**
-- 🐛 [问题反馈](https://github.com/xiaoxiaoguai-yyds/xxgkami-pro/issues)
-- 💡 [功能建议](https://github.com/xiaoxiaoguai-yyds/xxgkami-pro/discussions)
-- � **官方交流群**：`1050160397` (售后/技术支持)
-- �📧 **联系邮箱**：`xxgyyds@vip.qq.com`
-
-### 🌐 **开源地址**
-- 🐙 **GitHub**: [https://github.com/xiaoxiaoguai-yyds/xxgkami-pro](https://github.com/xiaoxiaoguai-yyds/xxgkami-pro)
-- 🔴 **Gitee**: [https://gitee.com/xiaoxiaoguai-yyds/xxgkami-pro](https://gitee.com/xiaoxiaoguai-yyds/xxgkami-pro)
-- 🚀 **GitCode**: [https://atomgit.com/xiaoxiaoguai-yyds/xxgkami-pro](https://atomgit.com/xiaoxiaoguai-yyds/xxgkami-pro)
-
-### 🌐 **官方链接**
-- 🏠 [官方网站](https://xiaoxiaoguai-yyds.github.io/xxgkami.github.io/index.html)
-- 📖 [在线文档](https://xiaoxiaoguai-yyds.github.io/xxgkami.github.io/)
-- 🐱 [GitHub 仓库](https://github.com/xiaoxiaoguai-yyds/xxgkami-pro)
-- 🔴 [Gitee 仓库](https://gitee.com/xiaoxiaoguai-yyds/xxgkami-pro)
-- 🚀 [GitCode 仓库](https://atomgit.com/xiaoxiaoguai-yyds/xxgkami-pro)
-
----
-
-## 📄 开源协议
-
-本项目基于 [MIT License](LICENSE) 开源协议发布。
-
----
-
-## ⭐ Star 历史
-
-[![Star History Chart](https://api.star-history.com/svg?repos=xiaoxiaoguai-yyds/xxgkami-pro&type=Date)](https://star-history.com/#xiaoxiaoguai-yyds/xxgkami-pro&Date)
-
----
-
-<div align="center">
-
-### 🎉 感谢您的关注！
-
-**如果这个项目对您有帮助，请不要忘记给我们一个 ⭐ Star！**
-
-**让我们一起构建更好的卡密验证系统！** 🚀
-
----
-
-*© 2025 小小怪卡密验证系统. All rights reserved.*
-
-</div>
+MIT（与原项目一致）。

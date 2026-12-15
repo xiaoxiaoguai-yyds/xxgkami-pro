@@ -103,8 +103,13 @@
       />
 
       <!-- 系统信息页面 -->
-      <SystemInfo 
+      <SystemInfo
         v-if="activeTab === 'system_info'"
+      />
+
+      <!-- 高级功能页面（数据分析 / AI / 插件 / 区块链 / 开放平台） -->
+      <AdvancedPage
+        v-if="activeTab === 'advanced'"
       />
     </main>
   </div>
@@ -126,6 +131,7 @@ import SettingsPage from './SettingsPage.vue'
 import NotificationPage from './NotificationPage.vue'
 import MaintenanceAdmin from './MaintenanceAdmin.vue'
 import SystemInfo from './SystemInfo.vue'
+import AdvancedPage from './AdvancedPage.vue'
 
 const props = defineProps({
   userInfo: Object

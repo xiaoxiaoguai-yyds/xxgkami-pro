@@ -1,0 +1,15 @@
+<view class="container">
+  <view class="card">
+    <view class="title">卡密验证</view>
+    <input class="input" placeholder="请输入卡密" data-field="cardKey" bindinput="onInput" value="{{cardKey}}" />
+    <input class="input" placeholder="机器码（可选）" data-field="machineCode" bindinput="onInput" value="{{machineCode}}" />
+    <button class="btn" bindtap="verify" loading="{{loading}}">立即验证</button>
+  </view>
+  <view class="card" wx:if="{{result}}">
+    <view class="title {{result.success ? 'success' : 'error'}}">{{result.success ? '验证成功' : '验证失败'}}</view>
+    <view class="tip">{{result.message}}</view>
+    <view class="tip" wx:if="{{result.data && result.data.card_type}}">卡密类型：{{result.data.card_type === 'time' ? '时间卡' : '次数卡'}}</view>
+    <view class="tip" wx:if="{{result.data && result.data.expire_time}}">到期时间：{{result.data.expire_time}}</view>
+    <view class="tip" wx:if="{{result.data && result.data.remaining_count !== undefined}}">剩余次数：{{result.data.remaining_count}}</view>
+  </view>
+</view>

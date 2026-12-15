@@ -1476,6 +1476,11 @@ const restoreDefaultStatusCodes = () => {
 }
 
 const saveInterfaceConfig = async () => {
+  // Empty parameter names are meaningless in the generated webhook URL.
+  // Fill them from the mapped variable (card_key / machine_code / ...).
+  interfaceConfig.params.forEach((p, i) => {
+    if (!p.key || !String(p.key).trim()) p.key = p.value || `param${i + 1}`
+  })
   // Validate that 'card_key' is mapped
   const hasCardKey = interfaceConfig.params.some(p => p.type === 'variable' && p.value === 'card_key')
   if (!hasCardKey) {

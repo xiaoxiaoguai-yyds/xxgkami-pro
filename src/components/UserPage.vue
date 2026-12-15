@@ -969,7 +969,7 @@ export default {
                     specification: order.card_spec,
                     quantity: order.quantity,
                     totalPrice: order.total_price,
-                    purchaseTime: order.purchase_time,
+                    purchaseTime: formatDateTime(order.purchase_time),
                     status: order.status,
                     paymentMethod: order.payment_method,
                     cardKeys: order.card_keys
@@ -982,9 +982,9 @@ export default {
                 myCards.value = cardsResult.data.map(card => ({
                     cardKey: card.card_key,
                     status: card.status,
-                    createTime: card.create_time,
-                    useTime: card.use_time,
-                    expireTime: card.expire_time
+                    createTime: formatDateTime(card.create_time),
+                    useTime: formatDateTime(card.use_time),
+                    expireTime: formatDateTime(card.expire_time)
                 }));
 
                 // 2. 处理使用记录（状态为1已使用的卡密）
@@ -994,13 +994,14 @@ export default {
                 usageRecords.value = usedCardsList
                     .map(card => ({
                         cardKey: card.card_key,
-                        useTime: card.use_time,
+                        useTime: formatDateTime(card.use_time),
                         deviceId: card.device_id || 'Unknown',
                         ipAddress: card.ip_address || '-',
                         status: '成功', // 只要是status=1就是成功
                         remark: '正常使用' // 暂无remark字段，默认显示
                     }))
                     .sort((a, b) => new Date(b.useTime) - new Date(a.useTime));
+                total.value = usageRecords.value.length;
 
                 // 3. 更新仪表盘统计数据
                 stats.totalCards = cardsResult.data.length;
@@ -1153,26 +1154,52 @@ export default {
       activeMenu.value = index
     }
 
-    const queryCard = () => {
+    const formatDateTime = (value) => {
+      if (!value) return ''
+      const d = new Date(value)
+      if (Number.isNaN(d.getTime())) return String(value)
+      const pad = (n) => String(n).padStart(2, '0')
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+    }
+
+    const remainingText = (data) => {
+      if (data.card_type === 'count') return `${data.remaining_count ?? 0} 次`
+      if (!data.expire_time) return '永久'
+      const diff = new Date(data.expire_time).getTime() - Date.now()
+      if (diff <= 0) return '已过期'
+      const minutes = Math.floor(diff / 60000)
+      const days = Math.floor(minutes / 1440)
+      const hours = Math.floor((minutes % 1440) / 60)
+      if (days > 0) return `${days}天${hours}小时`
+      if (hours > 0) return `${hours}小时${minutes % 60}分钟`
+      return `${Math.max(minutes, 1)}分钟`
+    }
+
+    const queryCard = async () => {
       if (!queryForm.cardKey) {
         ElMessage.warning('请输入卡密')
         return
       }
-      
       loading.value = true
-      // 模拟查询
-      setTimeout(() => {
+      try {
+        const res = await cardApi.queryCard(queryForm.cardKey.trim())
+        if (!res.success) throw new Error(res.message || '查询失败')
+        const data = res.data || {}
         queryResult.value = {
-          cardKey: queryForm.cardKey,
-          status: 1,
-          createTime: '2024-01-10 10:00:00',
-          useTime: '2024-01-15 14:30:00',
-          expireTime: '2024-02-10 10:00:00',
-          remainingTime: '25天'
+          cardKey: data.card_key || queryForm.cardKey,
+          status: data.status,
+          createTime: formatDateTime(data.create_time),
+          useTime: formatDateTime(data.use_time),
+          expireTime: formatDateTime(data.expire_time),
+          remainingTime: remainingText(data)
         }
-        loading.value = false
         ElMessage.success('查询成功')
-      }, 1000)
+      } catch (error) {
+        queryResult.value = null
+        ElMessage.error(error.message || '查询失败')
+      } finally {
+        loading.value = false
+      }
     }
 
     const getStatusType = (status) => {
@@ -1181,7 +1208,7 @@ export default {
     }
 
     const getStatusText = (status) => {
-      const texts = { 0: '未使用', 1: '已使用', 2: '已停用' }
+      const texts = { 0: '未使用', 1: '已使用', 2: '已停用', 4: '已合并' }
       return texts[status] || '未知'
     }
 
@@ -1338,6 +1365,7 @@ export default {
         'pending': 'warning', 
         'paid': 'success', 
         'completed': 'success',
+        'failed': 'danger',
         'cancelled': 'danger',
         'refunded': 'info'
       }
@@ -1349,6 +1377,7 @@ export default {
         'pending': '待支付', 
         'paid': '已支付', 
         'completed': '已完成',
+        'failed': '失败',
         'cancelled': '已取消',
         'refunded': '已退款'
       }

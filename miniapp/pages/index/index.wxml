@@ -1,0 +1,17 @@
+<view class="container">
+  <view class="card">
+    <view class="title">{{settings.site_title || '小小怪卡密验证系统'}}</view>
+    <view class="tip">{{settings.site_subtitle || '专业的卡密验证解决方案'}}</view>
+  </view>
+  <view class="card">
+    <view class="title">快捷操作</view>
+    <button class="btn" bindtap="goVerify">验证卡密</button>
+    <button class="btn" style="margin-top:20rpx;background:#10b981" bindtap="goOrders">查询订单</button>
+  </view>
+  <view class="card">
+    <view class="title">联系我们</view>
+    <view class="tip">QQ群：{{settings.contact_qq_group || '-'}}</view>
+    <view class="tip">邮箱：{{settings.contact_email || '-'}}</view>
+    <view class="tip">{{settings.copyright_text || ''}}</view>
+  </view>
+</view>

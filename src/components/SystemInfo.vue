@@ -13,7 +13,7 @@
           </div>
         </template>
         <el-descriptions :column="1" border>
-          <el-descriptions-item label="系统名称">XXG-KAMI-PRO 卡密验证系统</el-descriptions-item>
+          <el-descriptions-item label="系统名称">{{ systemName }}</el-descriptions-item>
           <el-descriptions-item label="当前版本">
             <div class="version-row">
               <span>{{ currentVersion }}</span>
@@ -21,7 +21,7 @@
             </div>
           </el-descriptions-item>
           <el-descriptions-item label="发布时间">2026-05-06</el-descriptions-item>
-          <el-descriptions-item label="开发语言">Vue 3 + Spring Boot 3</el-descriptions-item>
+          <el-descriptions-item label="开发语言">Go 1.25 + Vue 3</el-descriptions-item>
           <el-descriptions-item label="官方网站">
             <a href="https://www.xxgkami.com" target="_blank" class="link">www.xxgkami.com</a>
           </el-descriptions-item>
@@ -92,6 +92,16 @@
           </div>
         </template>
         <el-timeline>
+          <el-timeline-item timestamp="2026-12-15" placement="top" type="success" size="large">
+            <el-card>
+              <h4>v2.0.0 Go 重写版本</h4>
+              <p>1. 后端由 Java Spring Boot 完整迁移至 Go + Gin + GORM</p>
+              <p>2. 支持 MySQL 与 SQLite 双数据库，内置安装向导与数据迁移</p>
+              <p>3. 保留 PHP 版 api/verify.php 接口协议与卡密哈希兼容</p>
+              <p>4. 新增数据分析、AI 助手、插件、区块链存证、多租户与开放平台</p>
+              <p>5. 新增卡密自主解绑、公开查询、内容管理与实时服务器监控</p>
+            </el-card>
+          </el-timeline-item>
           <el-timeline-item timestamp="2026-05-06" placement="top" type="primary" size="large">
             <el-card>
               <h4>v1.0.6 版本更新</h4>
@@ -212,14 +222,23 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { copyToClipboard } from '../utils/clipboard.js'
 
-const currentVersion = 'v1.0.6'
+const currentVersion = 'v2.0.0'
+const systemName = ref('XXG 卡密验证系统')
 const checking = ref(false)
 const showUpdateDialog = ref(false)
 const updateInfo = ref(null)
+
+onMounted(async () => {
+  try {
+    const res = await fetch('/api/settings/all')
+    const data = await res.json()
+    if (data?.data?.site_title) systemName.value = data.data.site_title
+  } catch (e) { /* ignore */ }
+})
 
 const copyScript = async (text) => {
   const success = await copyToClipboard(text)

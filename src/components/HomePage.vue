@@ -7,7 +7,7 @@
           <div class="brand-logo">
             <img src="../assets/icon.png" alt="XXG-KAMI-PRO" class="logo-img">
             <div class="brand-text">
-              <h1>XXG-KAMI-PRO</h1>
+              <h1>{{ siteTitle }}</h1>
               <span class="version-badge">2.0</span>
             </div>
           </div>
@@ -29,6 +29,13 @@
               GitHub
             </a>
           </div>
+          <button type="button" class="nav-link nav-link-btn" @click="goVerify">
+            <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <polyline points="9 12 11 14 15 10"/>
+            </svg>
+            卡密验证
+          </button>
           <button type="button" class="nav-link nav-link-btn" @click="goOnlineUnbind">
             <svg class="link-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
@@ -59,13 +66,11 @@
               <span class="badge-version">V2.0</span>
             </div>
             <h1 class="hero-title">
-              XXG-KAMI-PRO
+              {{ siteTitle }}
               <span class="title-highlight">2.0</span>
             </h1>
             <p class="hero-subtitle">
-              全新架构重构，更强大的功能，更优雅的界面设计
-              <br>
-              为您的业务提供专业级的卡密管理解决方案
+              {{ siteSubtitle }}
             </p>
             <div class="hero-features">
               <div class="feature-tag">
@@ -150,8 +155,8 @@
                   <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
                 </svg>
               </div>
-              <h3 class="version-title">性能提升 300%</h3>
-              <p class="version-description">全新架构设计，卡密生成和查询速度大幅提升</p>
+              <h3 class="version-title">高性能 Go 后端</h3>
+              <p class="version-description">Gin + GORM 全新架构，卡密生成和查询更快更稳定</p>
             </div>
             <div class="version-item">
               <div class="version-icon">
@@ -214,20 +219,30 @@
               <h3 class="tech-category-title">后端技术</h3>
               <div class="tech-items">
                 <div class="tech-item">
-                  <div class="tech-logo spring">Spring</div>
-                  <span>Spring Boot</span>
+                  <div class="tech-logo spring">Gin</div>
+                  <span>Gin</span>
                 </div>
                 <div class="tech-item">
-                  <div class="tech-logo java">Java</div>
-                  <span>Java</span>
+                  <div class="tech-logo java">Go</div>
+                  <span>Go 1.25</span>
                 </div>
                 <div class="tech-item">
-                  <div class="tech-logo mysql">MySQL</div>
-                  <span>MySQL</span>
+                  <div class="tech-logo mysql">GORM</div>
+                  <span>GORM / MySQL</span>
                 </div>
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- 轮播 / 公告（由后台设置驱动） -->
+      <section v-if="slides.length" class="slides-section">
+        <div class="slides-container">
+          <article v-for="slide in slides" :key="slide.id" class="slide-card">
+            <h3>{{ slide.title }}</h3>
+            <p>{{ slide.description }}</p>
+          </article>
         </div>
       </section>
 
@@ -238,7 +253,16 @@
             <h2 class="section-title">核心功能</h2>
             <p class="section-subtitle">为您提供全方位的卡密管理解决方案</p>
           </div>
-          <div class="features-grid">
+          <div v-if="features.length" class="features-grid">
+            <div v-for="feature in features" :key="feature.id" class="feature-item">
+              <div class="feature-icon">
+                <span class="feature-glyph">✦</span>
+              </div>
+              <h3 class="feature-title">{{ feature.title }}</h3>
+              <p class="feature-description">{{ feature.description }}</p>
+            </div>
+          </div>
+          <div v-else class="features-grid">
             <div class="feature-item">
               <div class="feature-icon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -340,6 +364,15 @@
     </main>
 
     <!-- 底部动图 (白色区域) -->
+    <section v-if="stats" class="home-stats-section">
+      <div class="home-stats-container">
+        <div class="home-stat"><strong>{{ stats.totalKeys }}</strong><span>累计卡密</span></div>
+        <div class="home-stat"><strong>{{ stats.usedKeys }}</strong><span>已使用</span></div>
+        <div class="home-stat"><strong>{{ stats.activeKeys }}</strong><span>可用卡密</span></div>
+        <div class="home-stat"><strong>{{ Number(stats.usageRate || 0).toFixed(1) }}%</strong><span>使用率</span></div>
+      </div>
+    </section>
+
     <div class="mascot-section">
       <div class="mascot-container">
         <img src="../assets/icon.gif" alt="XXG Mascot">
@@ -354,8 +387,8 @@
               <div class="footer-logo">
                 <img src="../assets/icon.png" alt="XXG-KAMI-PRO" class="logo-img">
                 <div>
-                  <h3>XXG-KAMI-PRO</h3>
-                  <p>专业的卡密管理解决方案</p>
+                  <h3>{{ siteTitle }}</h3>
+                  <p>{{ siteSubtitle }}</p>
                 </div>
               </div>
             </div>
@@ -373,12 +406,12 @@
                 <ul>
                   <li><a href="https://xiaoxiaoguai-yyds.github.io/xxgkami.github.io/docx.html" target="_blank">官方文档</a></li>
                   <li><a href="https://github.com/xiaoxiaoguai-yyds/xxgkami" target="_blank">开源代码</a></li>
-                  <li><a href="mailto:xxgyyds@vip.qq.com?subject=XXG-KAMI-PRO 2.0技术支持&body=请描述您遇到的问题：" target="_blank">技术支持</a></li>
+                  <li><a :href="`mailto:${contactEmail}?subject=${encodeURIComponent(siteTitle + ' 技术支持')}`" target="_blank">技术支持</a></li>
                 </ul>
               </div>
             </div>
             <div class="footer-info">
-              <p>&copy; 2025 XXG-KAMI-PRO. 保留所有权利.</p>
+              <p>&copy; {{ copyrightText }}</p>
               <div class="footer-social">
                 <a href="https://github.com/xiaoxiaoguai-yyds/xxgkami" target="_blank" class="social-link">
                   <svg viewBox="0 0 24 24" fill="currentColor">
@@ -394,12 +427,49 @@
 </template>
 
 <script setup>
-import { defineEmits } from 'vue'
+import { defineEmits, onMounted, ref } from 'vue'
+import { publicApi } from '../services/api.js'
 
-const emit = defineEmits(['showLogin', 'goOnlineUnbind'])
+const emit = defineEmits(['showLogin', 'goOnlineUnbind', 'goVerify'])
+
+const siteTitle = ref('XXG-KAMI-PRO')
+const siteSubtitle = ref('全新架构重构，更强大的功能，更优雅的界面设计\n为您的业务提供专业级的卡密管理解决方案')
+const copyrightText = ref('2025 XXG-KAMI-PRO. 保留所有权利.')
+const contactEmail = ref('xxgyyds@vip.qq.com')
+const slides = ref([])
+const features = ref([])
+const stats = ref(null)
+
+onMounted(async () => {
+  try {
+    const [settings, slideRes, featureRes, statRes] = await Promise.all([
+      publicApi.settings(),
+      publicApi.slides(),
+      publicApi.features(),
+      publicApi.stats()
+    ])
+    const data = settings?.data || {}
+    if (data.site_title) {
+      siteTitle.value = data.site_title
+      document.title = `${data.site_title} - 卡密验证系统`
+    }
+    if (data.site_subtitle) siteSubtitle.value = data.site_subtitle
+    if (data.copyright_text) copyrightText.value = data.copyright_text
+    if (data.contact_email) contactEmail.value = data.contact_email
+    slides.value = slideRes?.data || []
+    features.value = featureRes?.data || []
+    stats.value = statRes || null
+  } catch (error) {
+    console.warn('加载官网内容失败，使用默认内容', error)
+  }
+})
 
 const goToLogin = () => {
   emit('showLogin')
+}
+
+const goVerify = () => {
+  emit('goVerify')
 }
 
 const goOnlineUnbind = () => {
@@ -1384,4 +1454,34 @@ const scrollToFeatures = () => {
     padding: 1rem;
   }
 }
+
+/* 动态官网内容 */
+.slides-section {
+  padding: 2.5rem 1.5rem;
+  background: #f8fafc;
+}
+.slides-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+.slide-card {
+  padding: 1.5rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #ffffff, #eff6ff);
+}
+.slide-card h3 { margin: 0 0 .6rem; font-size: 1.1rem; color: #1e3a8a; }
+.slide-card p { margin: 0; color: #475569; line-height: 1.7; white-space: pre-line; }
+.feature-glyph { font-size: 1.8rem; color: #2563eb; }
+.home-stats-section { padding: 2.5rem 1.5rem; background: #ffffff; }
+.home-stats-container {
+  max-width: 1000px; margin: 0 auto; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; text-align: center;
+}
+.home-stat { padding: 1.25rem; border-radius: .9rem; background: #f8fafc; border: 1px solid #e5e7eb; }
+.home-stat strong { display: block; font-size: 1.7rem; color: #2563eb; }
+.home-stat span { color: #64748b; font-size: .9rem; }
 </style>

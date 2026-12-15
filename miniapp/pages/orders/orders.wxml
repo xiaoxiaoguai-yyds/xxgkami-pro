@@ -1,0 +1,13 @@
+<view class="container">
+  <view class="card">
+    <view class="title">订单查询</view>
+    <input class="input" placeholder="请输入用户 ID" data-field="userId" bindinput="onInput" value="{{userId}}" />
+    <button class="btn" bindtap="load" loading="{{loading}}">查询</button>
+  </view>
+  <view class="card" wx:for="{{orders}}" wx:key="id">
+    <view class="title">{{item.order_id}}</view>
+    <view class="tip">状态：{{item.status}}　金额：￥{{item.total_price}}</view>
+    <view class="tip" wx:if="{{item.card_keys}}">卡密：{{item.card_keys}}</view>
+  </view>
+  <view class="tip" wx:if="{{!loading && !orders.length}}">暂无订单</view>
+</view>

@@ -1,0 +1,17 @@
+node_modules
+dist
+.git
+.gitignore
+_reference
+_dl
+backend-go/data
+backend-go/uploads
+backend-go/backups
+backend-go/logs
+backend-go/keys
+backend-go/xxgkami
+backend-go/xxgkami.exe
+*.log
+.env
+.env.*
+!.env.example

@@ -1,0 +1,20 @@
+{
+  "pages": ["pages/index/index", "pages/verify/verify", "pages/orders/orders"],
+  "window": {
+    "navigationBarTitleText": "XXG卡密",
+    "navigationBarBackgroundColor": "#2563eb",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f5f7fb"
+  },
+  "tabBar": {
+    "color": "#6b7280",
+    "selectedColor": "#2563eb",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "首页" },
+      { "pagePath": "pages/verify/verify", "text": "卡密验证" },
+      { "pagePath": "pages/orders/orders", "text": "我的订单" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}
